@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Tracker - Manage Your Money</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --light-blue: #E0F4FF;
+            --light-green: #E8F5E9;
+            --accent-blue: #4A90E2;
+            --accent-green: #66BB6A;
+            --text-dark: #333333;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--light-blue) 0%, var(--light-green) 100%);
+            min-height: 100vh;
+        }
+        
+        .hover-lift {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .btn-hover:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .nav-link {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent-blue);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 100%;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .page-section {
+            display: none;
+        }
+        
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+        
+        .transaction-item {
+            transition: all 0.3s ease;
+        }
+        
+        .transaction-item:hover {
+            background: rgba(74, 144, 226, 0.05);
+        }
+        
+        .delete-btn {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .transaction-item:hover .delete-btn {
+            opacity: 1;
+        }
+        
+        .chart-bar {
+            transition: all 0.5s ease;
+        }
+        
+        .chart-bar:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="bg-white rounded-lg shadow-lg p-6 mb-6 hover-lift">
+            <h1 class="text-3xl md:text-4xl font-bold text-center" style="color: var(--accent-blue);">💰 Financial Tracker</h1>
+            <p class="text-center text-gray-600 mt-2">Manage your money wisely</p>
+        </header>
+        
+        <!-- Navigation -->
+        <nav class="bg-white rounded-lg shadow-lg p-4 mb-6 hover-lift">
+            <div class="flex flex-wrap gap-4 justify-center">
+                <button onclick="showPage('home')" class="nav-link active px-4 py-2 rounded-lg font-semibold" style="color: var(--text-dark);" data-page="home">🏠 Home</button>
+                <button onclick="showPage('savings')" class="nav-link px-4 py-2 rounded-lg font-semibold" style="color: var(--text-dark);" data-page="savings">💵 Savings</button>
+                <button onclick="showPage('goals')" class="nav-link px-4 py-2 rounded-lg font-semibold" style="color: var(--text-dark);" data-page="goals">🎯 Goals</button>
+                <button onclick="showPage('analysis')" class="nav-link px-4 py-2 rounded-lg font-semibold" style="color: var(--text-dark);" data-page="analysis">📊 Analysis</button>
+                <button onclick="showPage('tax')" class="nav-link px-4 py-2 rounded-lg font-semibold" style="color: var(--text-dark);" data-page="tax">🧾 Tax Calculator</button>
+            </div>
+        </nav>
+        
+        <!-- Home Page -->
+        <div id="home-page" class="page-section active">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white rounded-lg shadow-lg p-6 hover-lift" style="border-top: 4px solid var(--accent-green);">
+                    <h3 class="text-lg font-semibold text-gray-600 mb-2">💰 Total Income</h3>
+                    <p class="text-3xl font-bold" style="color: var(--accent-green);" id="total-income">₹0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6 hover-lift" style="border-top: 4px solid #E57373;">
+                    <h3 class="text-lg font-semibold text-gray-600 mb-2">💸 Total Expenses</h3>
+                    <p class="text-3xl font-bold text-red-500" id="total-expenses">₹0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg p-6 hover-lift" style="border-top: 4px solid var(--accent-blue);">
+                    <h3 class="text-lg font-semibold text-gray-600 mb-2">🏦 Current Balance</h3>
+                    <p class="text-3xl font-bold" style="color: var(--accent-blue);" id="current-balance">₹0</p>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <button onclick="openIncomeModal()" class="btn-hover bg-white rounded-lg shadow-lg p-8 text-left" style="border-left: 6px solid var(--accent-green);">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2" style="color: var(--accent-green);">➕ Add Income</h3>
+                            <p class="text-gray-600">Record money credited to your account</p>
+                        </div>
+                        <span class="text-5xl">💵</span>
+                    </div>
+                </button>
+                <button onclick="openExpenseModal()" class="btn-hover bg-white rounded-lg shadow-lg p-8 text-left" style="border-left: 6px solid #E57373;">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2 text-red-500">➖ Add Expense</h3>
+                            <p class="text-gray-600">Record money you've spent</p>
+                        </div>
+                        <span class="text-5xl">🛒</span>
+                    </div>
+                </button>
+            </div>
+            
+            <!-- Transaction History -->
+            <div class="bg-white rounded-lg shadow-lg p-6 hover-lift">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold" style="color: var(--text-dark);">📋 Transaction History</h2>
+                    <button onclick="clearAllTransactions()" class="btn-hover bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Clear All</button>
+                </div>
+                <div id="transaction-list" class="space-y-3">
+                    <p class="text-center text-gray-500 py-8">No transactions yet. Add your first transaction!</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Savings Page -->
+        <div id="savings-page" class="page-section">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover-lift mb-6">
+                <h2 class="text-2xl font-bold mb-6" style="color: var(--accent-blue);">💵 Expenditures &amp; Savings</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="p-6 rounded-lg" style="background: var(--light-blue);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Total Expenditures</h3>
+                        <p class="text-3xl font-bold text-red-500" id="savings-expenses">₹0</p>
+                    </div>
+                    <div class="p-6 rounded-lg" style="background: var(--light-green);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Total Savings</h3>
+                        <p class="text-3xl font-bold" style="color: var(--accent-green);" id="savings-amount">₹0</p>
+                    </div>
+                </div>
+                
+                <div class="p-6 rounded-lg bg-gray-50 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Savings Rate</h3>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1 bg-gray-200 rounded-full h-6">
+                            <div id="savings-rate-bar" class="progress-bar bg-green-500 h-6 rounded-full" style="width: 0%;"></div>
+                        </div>
+                        <span class="text-2xl font-bold" style="color: var(--accent-green);" id="savings-rate">0%</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold mb-4" style="color: var(--text-dark);">Expenses by Category</h3>
+                    <div id="category-breakdown" class="space-y-3">
+                        <p class="text-gray-500 text-center py-4">No expenses recorded yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Goals Page -->
+        <div id="goals-page" class="page-section">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover-lift mb-6">
+                <h2 class="text-2xl font-bold mb-6" style="color: var(--accent-blue);">🎯 Goals &amp; Monthly Analysis</h2>
+                
+                <!-- Set Goal -->
+                <div class="p-6 rounded-lg mb-6" style="background: var(--light-blue);">
+                    <h3 class="text-xl font-semibold mb-4" style="color: var(--text-dark);">Set Monthly Savings Goal</h3>
+                    <div class="flex gap-4">
+                        <input type="number" id="goal-input" placeholder="Enter amount (₹)" class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        <button onclick="setGoal()" class="btn-hover px-6 py-3 rounded-lg text-white font-semibold" style="background: var(--accent-blue);">Set Goal</button>
+                    </div>
+                    <p class="mt-3 text-gray-600">Current Goal: <span class="font-bold" style="color: var(--accent-green);" id="current-goal">₹0</span></p>
+                </div>
+                
+                <!-- Monthly Summary -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="p-6 rounded-lg" style="background: var(--light-green);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">This Month's Income</h3>
+                        <p class="text-2xl font-bold" style="color: var(--accent-green);" id="month-income">₹0</p>
+                    </div>
+                    <div class="p-6 rounded-lg bg-red-50">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">This Month's Expenses</h3>
+                        <p class="text-2xl font-bold text-red-500" id="month-expenses">₹0</p>
+                    </div>
+                    <div class="p-6 rounded-lg" style="background: var(--light-blue);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">This Month's Savings</h3>
+                        <p class="text-2xl font-bold" style="color: var(--accent-blue);" id="month-savings">₹0</p>
+                    </div>
+                </div>
+                
+                <!-- Goal Progress -->
+                <div class="p-6 rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-semibold mb-4" style="color: var(--text-dark);">Goal Progress</h3>
+                    <div class="mb-4">
+                        <div class="flex justify-between mb-2">
+                            <span class="font-semibold">Progress</span>
+                            <span class="font-bold" style="color: var(--accent-blue);" id="goal-percentage">0%</span>
+                        </div>
+                        <div class="bg-gray-200 rounded-full h-8">
+                            <div id="goal-progress-bar" class="progress-bar h-8 rounded-full flex items-center justify-center text-white text-sm font-semibold" style="width: 0%; background: var(--accent-blue);"></div>
+                        </div>
+                    </div>
+                    <p id="goal-status" class="text-center font-semibold text-lg"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analysis Page -->
+        <div id="analysis-page" class="page-section">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover-lift mb-6">
+                <h2 class="text-2xl font-bold mb-6" style="color: var(--accent-blue);">📊 Monthly Expenditure Analysis</h2>
+                
+                <!-- Statistics -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="p-6 rounded-lg" style="background: var(--light-blue);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Average Monthly Expense</h3>
+                        <p class="text-2xl font-bold" style="color: var(--accent-blue);" id="avg-expense">₹0</p>
+                    </div>
+                    <div class="p-6 rounded-lg" style="background: var(--light-green);">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Highest Expense Month</h3>
+                        <p class="text-2xl font-bold" style="color: var(--text-dark);" id="highest-month">N/A</p>
+                    </div>
+                    <div class="p-6 rounded-lg bg-red-50">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Total Transactions</h3>
+                        <p class="text-2xl font-bold text-red-500" id="total-transactions">0</p>
+                    </div>
+                </div>
+                
+                <!-- Monthly Comparison Chart -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold mb-4" style="color: var(--text-dark);">Monthly Income vs Expenses</h3>
+                    <div id="monthly-chart" class="bg-gray-50 p-6 rounded-lg">
+                        <p class="text-gray-500 text-center py-8">No data available yet</p>
+                    </div>
+                </div>
+                
+                <!-- Category Analysis -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4" style="color: var(--text-dark);">Expense Category Distribution</h3>
+                    <div id="category-chart" class="bg-gray-50 p-6 rounded-lg">
+                        <p class="text-gray-500 text-center py-8">No expense data available yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tax Calculator Page -->
+        <div id="tax-page" class="page-section">
+            <div class="bg-white rounded-lg shadow-lg p-6 hover-lift mb-6">
+                <h2 class="text-2xl font-bold mb-6" style="color: var(--accent-blue);">🧾 Indian Tax Calculator (2024-25)</h2>
+                
+                <!-- Tax Input -->
+                <div class="p-6 rounded-lg mb-6" style="background: var(--light-blue);">
+                    <h3 class="text-xl font-semibold mb-4" style="color: var(--text-dark);">Enter Your Details</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Annual Salary (₹)</label>
+                            <input type="number" id="salary-input" placeholder="e.g., 1000000" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Additional Deductions (₹)</label>
+                            <input type="number" id="deductions-input" placeholder="e.g., 150000 (HRA, LTA, etc.)" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                        <button onclick="calculateTax()" class="btn-hover w-full py-3 rounded-lg text-white font-semibold text-lg" style="background: var(--accent-blue);">Calculate Tax</button>
+                    </div>
+                </div>
+                
+                <!-- Tax Slabs Info -->
+                <div class="p-6 rounded-lg mb-6" style="background: var(--light-green);">
+                    <h3 class="text-xl font-semibold mb-4" style="color: var(--text-dark);">Old Tax Regime Slabs</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between p-3 bg-white rounded">
+                            <span class="font-semibold">₹0 - ₹2,50,000</span>
+                            <span class="text-green-600 font-bold">0%</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-white rounded">
+                            <span class="font-semibold">₹2,50,001 - ₹5,00,000</span>
+                            <span class="font-bold" style="color: var(--accent-blue);">5%</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-white rounded">
+                            <span class="font-semibold">₹5,00,001 - ₹10,00,000</span>
+                            <span class="text-orange-600 font-bold">20%</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-white rounded">
+                            <span class="font-semibold">Above ₹10,00,000</span>
+                            <span class="text-red-600 font-bold">30%</span>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-sm text-gray-600">Standard Deduction: ₹50,000</p>
+                </div>
+                
+                <!-- Tax Results -->
+                <div id="tax-results" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-6 rounded-lg bg-gray-50">
+                            <h3 class="text-lg font-semibold text-gray-700 mb-4">Tax Breakdown</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Gross Salary:</span>
+                                    <span class="font-bold" id="gross-salary">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Standard Deduction:</span>
+                                    <span class="font-bold text-green-600" id="standard-deduction">-₹50,000</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Other Deductions:</span>
+                                    <span class="font-bold text-green-600" id="other-deductions">₹0</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-3">
+                                    <span class="text-gray-600 font-semibold">Taxable Income:</span>
+                                    <span class="font-bold" style="color: var(--accent-blue);" id="taxable-income">₹0</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6 rounded-lg" style="background: var(--light-blue);">
+                            <h3 class="text-lg font-semibold text-gray-700 mb-4">Final Calculation</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Tax Amount:</span>
+                                    <span class="font-bold text-red-600" id="tax-amount">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Effective Tax Rate:</span>
+                                    <span class="font-bold" style="color: var(--accent-blue);" id="tax-rate">0%</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-3">
+                                    <span class="text-gray-600 font-semibold">Net Annual Salary:</span>
+                                    <span class="font-bold text-2xl" style="color: var(--accent-green);" id="net-salary">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Monthly Take Home:</span>
+                                    <span class="font-bold" style="color: var(--accent-green);" id="monthly-salary">₹0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Income Modal -->
+    <div id="income-modal" class="modal">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold mb-6" style="color: var(--accent-green);">💰 Add Income</h2>
+            <form id="income-form" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Amount (₹)</label>
+                    <input type="number" id="income-amount" required min="0" step="0.01" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Description</label>
+                    <input type="text" id="income-description" required placeholder="e.g., Salary, Bonus" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Date</label>
+                    <input type="date" id="income-date" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="btn-hover flex-1 py-3 rounded-lg text-white font-semibold" style="background: var(--accent-green);">Add Income</button>
+                    <button type="button" onclick="closeIncomeModal()" class="btn-hover flex-1 py-3 rounded-lg bg-gray-300 text-gray-700 font-semibold">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Expense Modal -->
+    <div id="expense-modal" class="modal">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold mb-6 text-red-500">💸 Add Expense</h2>
+            <form id="expense-form" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Amount (₹)</label>
+                    <input type="number" id="expense-amount" required min="0" step="0.01" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Description</label>
+                    <input type="text" id="expense-description" required placeholder="e.g., Groceries, Rent" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Category</label>
+                    <select id="expense-category" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-red-500">
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Education">Education</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">Date</label>
+                    <input type="date" id="expense-date" required class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-red-500">
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" class="btn-hover flex-1 py-3 rounded-lg bg-red-500 text-white font-semibold">Add Expense</button>
+                    <button type="button" onclick="closeExpenseModal()" class="btn-hover flex-1 py-3 rounded-lg bg-gray-300 text-gray-700 font-semibold">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
