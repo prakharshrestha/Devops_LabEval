@@ -136,6 +136,7 @@
         }
     </style>
 </head>
+<p>Feature Branch Update: CSV Download Enabled</p>
 <body class="p-4 md:p-8">
     <div class="max-w-7xl mx-auto">
         <!-- Header -->
@@ -200,6 +201,7 @@
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-2xl font-bold" style="color: var(--text-dark);">📋 Transaction History</h2>
                     <button onclick="clearAllTransactions()" class="btn-hover bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Clear All</button>
+                    <button onclick="downloadCSV()" class="btn-hover bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Download CSV</button>
                 </div>
                 <div id="transaction-list" class="space-y-3">
                     <p class="text-center text-gray-500 py-8">No transactions yet. Add your first transaction!</p>
